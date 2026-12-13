@@ -213,17 +213,18 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         val allowScreenOff = prefs?.getAllowScreenOff(this) ?: return
 
         // Listen if either condition *can't* run when screen is off
-        if (
-            (!allowScreenOff || action?.canRunWhenScreenOff() == false) && !screenCallbackRegistered
-        ) {
-            val filter =
-                IntentFilter().apply {
-                    addAction(Intent.ACTION_SCREEN_ON)
-                    addAction(Intent.ACTION_SCREEN_OFF)
-                }
-            dlog(TAG, "Listening to screen on/off events")
-            registerReceiver(screenCallback, filter)
-            screenCallbackRegistered = true
+        val needsScreenCallback = !allowScreenOff || action?.canRunWhenScreenOff() == false
+        if (needsScreenCallback) {
+            if (!screenCallbackRegistered) {
+                val filter =
+                    IntentFilter().apply {
+                        addAction(Intent.ACTION_SCREEN_ON)
+                        addAction(Intent.ACTION_SCREEN_OFF)
+                    }
+                dlog(TAG, "Listening to screen on/off events")
+                registerReceiver(screenCallback, filter)
+                screenCallbackRegistered = true
+            }
         } else if (screenCallbackRegistered) {
             dlog(TAG, "Stopped listening to screen on/off events")
             unregisterReceiver(screenCallback)
